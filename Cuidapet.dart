@@ -1,232 +1,334 @@
 import 'dart:io';
 
 void main() {
-  List<String> carrinho = [];
-  List<double> precos = [];
-  int totalVendas = 0;
-  double valorTotalVendas = 0.0;
-
-  print("=== BEM VINDO AO AUTOATENDIMENTO DO CUIDAPET ===\n");
-
-  while (true) {
-    print("Digite seu nome (ou 'cuidapetrestrito' para área do funcionário):");
-    String nome = stdin.readLineSync()?.trim() ?? "";
-
-    if (nome.toLowerCase() == "cuidapetrestrito") {
-      areaRestrita(totalVendas, valorTotalVendas);
-      continue;
-    }
-
-    // Menu do cliente
-    bool continuarNoSistema = menuPrincipal(nome, carrinho, precos, (double valorVenda) {
-      if (valorVenda > 0) {
-        totalVendas++;
-        valorTotalVendas += valorVenda;
-      }
-    });
-
-    // Limpa o carrinho após cada cliente
-    carrinho.clear();
-    precos.clear();
-
-    if (!continuarNoSistema) {
-      break; // Usuário escolheu sair do sistema
-    }
-  }
-
-  // Relatório final ao encerrar o programa
-  print("\n=== RELATÓRIO FINAL DO DIA ===");
-  print("Total de vendas realizadas: $totalVendas");
-  print("Valor total das vendas: R\$ ${valorTotalVendas.toStringAsFixed(2)}");
-  print("Sistema encerrado.");
+  SistemaAutoatendimento sistema = SistemaAutoatendimento();
+  sistema.iniciar();
 }
 
-// Retorna 'false' quando o usuário escolher sair (opção 0)
-bool menuPrincipal(String nome, List<String> carrinho, List<double> precos, Function(double) registrarVenda) {
-  while (true) {
-    print("\n=== MENU PRINCIPAL ===");
-    print("Olá, $nome!");
-    print("1 - Ver promoções");
-    print("2 - Solicitar serviço");
-    print("3 - Listar carrinho de compra");
-    print("4 - Finalizar carrinho de compra");
-    print("0 - Sair");
-    stdout.write("Digite sua opção desejada: ");
 
-    String opcao = stdin.readLineSync()?.trim() ?? "";
+// CLASSE: Item (Produto ou Serviço)
+class Item {
+  final String codigo;
+  final String nome;
+  final double preco;
 
-    switch (opcao) {
-      case "1":
-        verPromocoes(carrinho, precos);
-        break;
-      case "2":
-        solicitarServico(carrinho, precos);
-        break;
-      case "3":
-        listarCarrinho(carrinho, precos);
-        break;
-      case "4":
-        double valorVenda = finalizarCarrinho(carrinho, precos, nome);
-        registrarVenda(valorVenda);
-        return true;                  // Continua atendendo outros clientes
-      case "0":
-        print("Obrigado, $nome! Volte sempre.");
-        return false;                 // Sai do sistema
-      default:
-        print("Opção inválida! Tente novamente.");
-    }
-  }
+  Item({required this.codigo, required this.nome, required this.preco});
+
+  @override
+  String toString() => "$nome - R\$ ${preco.toStringAsFixed(2)}";
 }
 
-void verPromocoes(List<String> carrinho, List<double> precos) {
-  while (true) {
-    print("\n=== PROMOÇÕES ===");
-    print("101 - Ração Royal Canin Indoor 7,5kg - R\$ 290,00");
-    print("102 - Ração Royal Canin Sterilised - R\$ 492,00");
-    print("103 - Bifinho Keldog - R\$ 23,92");
-    print("104 - Fraldas Descartáveis 12 Unidades - R\$ 38,61");
-    print("8 - Adicionar ao carrinho");
-    print("0 - Voltar");
+// CLASSE: Carrinho
+class Carrinho {
+  static const int capacidadeMaxima = 3;
+  final List<Item> _itens = [];
 
-    String opcao = stdin.readLineSync()?.trim() ?? "";
+  List<Item> get itens => List.unmodifiable(_itens);
+  bool get estaVazio => _itens.isEmpty;
+  bool get estaCheio => _itens.length >= capacidadeMaxima;
 
-    if (opcao == "0") break;
-    if (opcao == "8") {
-      adicionarProduto(carrinho, precos);
+  double get total => _itens.fold(0.0, (soma, item) => soma + item.preco);
+
+  bool adicionarItem(Item item) {
+    if (estaCheio) {
+      print("Carrinho cheio! Máximo de $capacidadeMaxima produtos/serviços.");
+      return false;
     }
-  }
-}
-
-void solicitarServico(List<String> carrinho, List<double> precos) {
-  while (true) {
-    print("\n=== SERVIÇOS ===");
-    print("201 - Banho e tosa - R\$ 55,99");
-    print("202 - Tosa higiênica - R\$ 12,99");
-    print("203 - Hidratação dos pelos - R\$ 20,99");
-    print("8 - Adicionar ao carrinho");
-    print("0 - Voltar");
-
-    String opcao = stdin.readLineSync()?.trim() ?? "";
-
-    if (opcao == "0") break;
-    if (opcao == "8") {
-      adicionarProduto(carrinho, precos);
-    }
-  }
-}
-
-void adicionarProduto(List<String> carrinho, List<double> precos) {
-  if (carrinho.length >= 3) {
-    print("Carrinho cheio! Máximo de 3 produtos/serviços.");
-    return;
+    _itens.add(item);
+    print("'${item.nome}' adicionado ao carrinho com sucesso!");
+    return true;
   }
 
-  print("Digite o código do produto/serviço:");
-  String codigo = stdin.readLineSync()?.trim() ?? "";
-
-  String nomeItem = "";
-  double precoItem = 0.0;
-
-  switch (codigo) {
-    case "101":
-      nomeItem = "Ração Royal Canin Indoor 7,5kg";
-      precoItem = 290.00;
-      break;
-    case "102":
-      nomeItem = "Ração Royal Canin Sterilised";
-      precoItem = 492.00;
-      break;
-    case "103":
-      nomeItem = "Bifinho Keldog";
-      precoItem = 23.92;
-      break;
-    case "104":
-      nomeItem = "Fraldas Descartáveis";
-      precoItem = 38.61;
-      break;
-    case "201":
-      nomeItem = "Banho e tosa";
-      precoItem = 55.99;
-      break;
-    case "202":
-      nomeItem = "Tosa higiênica";
-      precoItem = 12.99;
-      break;
-    case "203":
-      nomeItem = "Hidratação dos pelos";
-      precoItem = 20.99;
-      break;
-    default:
-      print("Código inválido!");
+  void listar() {
+    if (estaVazio) {
+      print("Carrinho vazio!");
       return;
+    }
+    print("\n=== ITENS NO CARRINHO ===");
+    for (int i = 0; i < _itens.length; i++) {
+      print("${i + 1}. ${_itens[i]}");
+    }
+    print("Total atual: R\$ ${total.toStringAsFixed(2)}");
   }
 
-  carrinho.add(nomeItem);
-  precos.add(precoItem);
-  print("Item adicionado com sucesso!");
+  void limpar() => _itens.clear();
 }
 
-void listarCarrinho(List<String> carrinho, List<double> precos) {
-  if (carrinho.isEmpty) {
-    print("Carrinho vazio!");
-    return;
-  }
+// CLASSE: Venda
+class Venda {
+  final String nomeCliente;
+  final List<Item> itens;
+  final double valorFinal;
+  final String formaPagamento;
+  final DateTime dataHora;
 
-  print("\n=== ITENS NO CARRINHO ===");
-  for (int i = 0; i < carrinho.length; i++) {
-    print("${carrinho[i]} - R\$ ${precos[i].toStringAsFixed(2)}");
-  }
-  double total = precos.fold(0.0, (sum, p) => sum + p);
-  print("Total atual: R\$ ${total.toStringAsFixed(2)}");
+  Venda({
+    required this.nomeCliente,
+    required this.itens,
+    required this.valorFinal,
+    required this.formaPagamento,
+  }) : dataHora = DateTime.now();
 }
 
-// Retorna o valor da venda finalizada (ou 0 se não finalizou)
-double finalizarCarrinho(List<String> carrinho, List<double> precos, String nome) {
-  if (carrinho.isEmpty) {
-    print("Carrinho vazio! Não é possível finalizar.");
-    return 0.0;
+// CLASSE: Relatorio
+class Relatorio {
+  final List<Venda> _vendas = [];
+
+  int get totalVendas => _vendas.length;
+  double get valorTotalVendas => _vendas.fold(0.0, (soma, v) => soma + v.valorFinal);
+
+  void registrarVenda(Venda venda) => _vendas.add(venda);
+
+  void exibirRelatorioFinal() {
+    print("\n=== RELATÓRIO FINAL DO DIA ===");
+    print("Total de vendas realizadas: $totalVendas");
+    print("Valor total das vendas: R\$ ${valorTotalVendas.toStringAsFixed(2)}");
   }
 
-  double total = precos.fold(0.0, (sum, preco) => sum + preco);
+  void exibirResumoFuncionario() {
+    print("\n=== ÁREA RESTRITA - FUNCIONÁRIO ===");
+    print("Vendas registradas hoje: $totalVendas");
+    print("Faturamento total: R\$ ${valorTotalVendas.toStringAsFixed(2)}");
+    if (_vendas.isNotEmpty) {
+      print("\n--- Histórico de vendas ---");
+      for (var v in _vendas) {
+        print("• ${v.nomeCliente} | ${v.formaPagamento} | R\$ ${v.valorFinal.toStringAsFixed(2)}");
+      }
+    }
+  }
+}
 
-  print("\nForma de pagamento (D - Dinheiro / C - Cartão): ");
-  String pagamento = stdin.readLineSync()?.trim().toUpperCase() ?? "C";
+// CLASSE: Catalogo
+class Catalogo {
+  static final Map<String, Item> _produtos = {
+    "101": Item(codigo: "101", nome: "Ração Royal Canin Indoor 7,5kg", preco: 290.00),
+    "102": Item(codigo: "102", nome: "Ração Royal Canin Sterilised", preco: 492.00),
+    "103": Item(codigo: "103", nome: "Bifinho Keldog", preco: 23.92),
+    "104": Item(codigo: "104", nome: "Fraldas Descartáveis 12 Unidades", preco: 38.61),
+  };
 
-  if (pagamento == "D") {
-    total *= 0.9;
-    print("Desconto de 10% aplicado (Dinheiro)!");
-  } else {
+  static final Map<String, Item> _servicos = {
+    "201": Item(codigo: "201", nome: "Banho e tosa", preco: 55.99),
+    "202": Item(codigo: "202", nome: "Tosa higiênica", preco: 12.99),
+    "203": Item(codigo: "203", nome: "Hidratação dos pelos", preco: 20.99),
+  };
+
+  static Item? buscarItem(String codigo) {
+    return _produtos[codigo] ?? _servicos[codigo];
+  }
+
+  static void exibirPromocoes() {
+    print("\n=== PROMOÇÕES ===");
+    _produtos.forEach((codigo, item) => print("$codigo - $item"));
+  }
+
+  static void exibirServicos() {
+    print("\n=== SERVIÇOS ===");
+    _servicos.forEach((codigo, item) => print("$codigo - $item"));
+  }
+}
+
+// CLASSE: Pagamento
+class Pagamento {
+  static const double descontoDinheiro = 0.10;
+
+  static double calcularTotal(double valorBruto, String formaPagamento) {
+    if (formaPagamento == "D") {
+      double desconto = valorBruto * descontoDinheiro;
+      print("Desconto de ${(descontoDinheiro * 100).toStringAsFixed(0)}% aplicado (Dinheiro)! (-R\$ ${desconto.toStringAsFixed(2)})");
+      return valorBruto * (1 - descontoDinheiro);
+    }
     print("Pagamento via Cartão.");
+    return valorBruto;
   }
 
-  print("Valor final: R\$ ${total.toStringAsFixed(2)}");
-  print("Compra finalizada com sucesso! Obrigado, $nome!");
-
-  return total; // Retorna o valor da venda
+  static String solicitarFormaPagamento() {
+    stdout.write("Forma de pagamento (D - Dinheiro / C - Cartão): ");
+    return stdin.readLineSync()?.trim().toUpperCase() ?? "C";
+  }
 }
 
-void areaRestrita(int totalVendas, double valorTotalVendas) {
-  print("\n=== ÁREA RESTRITA - FUNCIONÁRIO ===");
+// CLASSE: Cliente
+class Cliente {
+  final String nome;
+  final Carrinho carrinho;
 
-  print("Digite o nome do cliente:");
-  String nomeCliente = stdin.readLineSync()?.trim() ?? "Cliente";
+  Cliente({required this.nome}) : carrinho = Carrinho();
 
-  print("Digite o valor gasto na loja:");
-  double valor = double.tryParse(stdin.readLineSync() ?? "0") ?? 0.0;
+  Venda? finalizarCompra() {
+    if (carrinho.estaVazio) {
+      print("Carrinho vazio! Não é possível finalizar.");
+      return null;
+    }
 
-  if (valor <= 0) {
-    print("Valor inválido.");
-    return;
+    carrinho.listar();
+
+    String formaPagamento = Pagamento.solicitarFormaPagamento();
+    double valorFinal = Pagamento.calcularTotal(carrinho.total, formaPagamento);
+    String descricaoPagamento = formaPagamento == "D" ? "Dinheiro" : "Cartão";
+
+    print("Valor final: R\$ ${valorFinal.toStringAsFixed(2)}");
+    print("Compra finalizada com sucesso! Obrigado, $nome!");
+
+    Venda venda = Venda(
+      nomeCliente: nome,
+      itens: List.from(carrinho.itens),
+      valorFinal: valorFinal,
+      formaPagamento: descricaoPagamento,
+    );
+
+    carrinho.limpar();
+    return venda;
+  }
+}
+
+// CLASSE: AtendimentoFuncionario
+class AtendimentoFuncionario {
+  final Relatorio relatorio;
+
+  AtendimentoFuncionario({required this.relatorio});
+
+  void iniciar() {
+    relatorio.exibirResumoFuncionario();
+
+    print("\nDeseja registrar uma venda manual? (S/N)");
+    String resposta = stdin.readLineSync()?.trim().toUpperCase() ?? "N";
+    if (resposta != "S") return;
+
+    stdout.write("Digite o nome do cliente: ");
+    String nomeCliente = stdin.readLineSync()?.trim() ?? "Cliente";
+
+    stdout.write("Digite o valor da venda: R\$ ");
+    double valor = double.tryParse(stdin.readLineSync() ?? "0") ?? 0.0;
+
+    if (valor <= 0) {
+      print("Valor inválido.");
+      return;
+    }
+
+    String formaPagamento = Pagamento.solicitarFormaPagamento();
+    double valorFinal = Pagamento.calcularTotal(valor, formaPagamento);
+    String descricaoPagamento = formaPagamento == "D" ? "Dinheiro" : "Cartão";
+
+    Venda venda = Venda(
+      nomeCliente: nomeCliente,
+      itens: [],
+      valorFinal: valorFinal,
+      formaPagamento: descricaoPagamento,
+    );
+
+    relatorio.registrarVenda(venda);
+    print("Venda de R\$ ${valorFinal.toStringAsFixed(2)} registrada para $nomeCliente!");
+  }
+}
+
+// CLASSE: SistemaAutoatendimento (principal)
+class SistemaAutoatendimento {
+  static const String senhaFuncionario = "cuidapetrestrito";
+  final Relatorio relatorio = Relatorio();
+
+  void iniciar() {
+    print("=== BEM VINDO AO AUTOATENDIMENTO DO CUIDAPET ===\n");
+
+    while (true) {
+      stdout.write("Digite seu nome (ou '$senhaFuncionario' para área do funcionário): ");
+      String entrada = stdin.readLineSync()?.trim() ?? "";
+
+      if (entrada.toLowerCase() == senhaFuncionario) {
+        AtendimentoFuncionario(relatorio: relatorio).iniciar();
+        continue;
+      }
+
+      if (entrada.isEmpty) {
+        print("Nome inválido. Tente novamente.");
+        continue;
+      }
+
+      Cliente cliente = Cliente(nome: entrada);
+      bool continuarSistema = _menuCliente(cliente);
+
+      if (!continuarSistema) break;
+    }
+
+    relatorio.exibirRelatorioFinal();
+    print("Sistema encerrado.");
   }
 
-  print("Forma de pagamento (D - Dinheiro / C - Cartão):");
-  String pagamento = stdin.readLineSync()?.trim().toUpperCase() ?? "C";
+  bool _menuCliente(Cliente cliente) {
+    while (true) {
+      print("\n=== MENU PRINCIPAL ===");
+      print("Olá, ${cliente.nome}!");
+      print("1 - Ver promoções");
+      print("2 - Solicitar serviço");
+      print("3 - Listar carrinho");
+      print("4 - Finalizar compra");
+      print("0 - Sair do sistema");
+      stdout.write("Opção: ");
 
-  if (pagamento == "D") {
-    valor *= 0.9;
-    print("Desconto de 10% aplicado!");
+      String opcao = stdin.readLineSync()?.trim() ?? "";
+
+      switch (opcao) {
+        case "1":
+          _menuPromocoes(cliente.carrinho);
+          break;
+        case "2":
+          _menuServicos(cliente.carrinho);
+          break;
+        case "3":
+          cliente.carrinho.listar();
+          break;
+        case "4":
+          Venda? venda = cliente.finalizarCompra();
+          if (venda != null) relatorio.registrarVenda(venda);
+          return true; // Próximo cliente
+        case "0":
+          print("Obrigado, ${cliente.nome}! Volte sempre.");
+          return false; // Encerra o sistema
+        default:
+          print("Opção inválida! Tente novamente.");
+      }
+    }
   }
 
-  print("Valor final: R\$ ${valor.toStringAsFixed(2)}");
-  print("Venda registrada para $nomeCliente!");
+  void _menuPromocoes(Carrinho carrinho) {
+    while (true) {
+      Catalogo.exibirPromocoes();
+      print("8 - Adicionar ao carrinho");
+      print("0 - Voltar");
+      stdout.write("Opção: ");
+
+      String opcao = stdin.readLineSync()?.trim() ?? "";
+      if (opcao == "0") break;
+      if (opcao == "8") _adicionarAoCarrinho(carrinho);
+    }
+  }
+
+  void _menuServicos(Carrinho carrinho) {
+    while (true) {
+      Catalogo.exibirServicos();
+      print("8 - Adicionar ao carrinho");
+      print("0 - Voltar");
+      stdout.write("Opção: ");
+
+      String opcao = stdin.readLineSync()?.trim() ?? "";
+      if (opcao == "0") break;
+      if (opcao == "8") _adicionarAoCarrinho(carrinho);
+    }
+  }
+
+  void _adicionarAoCarrinho(Carrinho carrinho) {
+    if (carrinho.estaCheio) {
+      print("Carrinho cheio! Finalize ou remova itens antes de adicionar mais.");
+      return;
+    }
+    stdout.write("Digite o código do produto/serviço: ");
+    String codigo = stdin.readLineSync()?.trim() ?? "";
+    Item? item = Catalogo.buscarItem(codigo);
+
+    if (item == null) {
+      print("Código inválido!");
+    } else {
+      carrinho.adicionarItem(item);
+    }
+  }
 }
